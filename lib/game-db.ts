@@ -1,5 +1,5 @@
 import { DbClient, queryWithRetry, withTransaction } from "./db";
-import { evaluateTicketPrizes, PRIZE_ORDER } from "./housie";
+import { evaluateTicketPrizes, generateTicket, PRIZE_ORDER } from "./housie";
 import {
   GameStage,
   PRIZE_LABELS,
@@ -429,3 +429,45 @@ export async function undoLastNumberInSession(sessionId: string): Promise<{
     };
   });
 }
+
+export async function ensureTicketPool(
+  sessionId: string,
+  targetCount = 400,
+  client?: DbClient
+): Promise<number> {
+  const countSql = `SELECT COUNT(*)::int AS cnt FROM ticket_pool WHERE session_id = $1`;
+  const countRes = client
+    ? await client.query<{ cnt: number }>(countSql, [sessionId])
+    : await queryWithRetry<{ cnt: number }>(countSql, [sessionId]);
+  const existing = countRes.rows[0]?.cnt ?? 0;
+  const needed = targetCount - existing;
+  if (needed <= 0) return existing;
+
+  const seenSigs = new Set<string>();
+  const grids: string[] = [];
+  const sigs: string[] = [];
+
+  while (sigs.length < needed) {
+    const t = generateTicket([]);
+    if (!seenSigs.has(t.signature)) {
+      seenSigs.add(t.signature);
+      grids.push(JSON.stringify(t.grid));
+      sigs.push(t.signature);
+    }
+  }
+
+  const insertSql = `
+    INSERT INTO ticket_pool (session_id, grid, signature)
+    SELECT $1, g::jsonb, s
+    FROM unnest($2::text[], $3::text[]) AS t(g, s)
+    ON CONFLICT (session_id, signature) DO NOTHING
+  `;
+  if (client) {
+    await client.query(insertSql, [sessionId, grids, sigs]);
+  } else {
+    await queryWithRetry(insertSql, [sessionId, grids, sigs]);
+  }
+
+  return targetCount;
+}
+

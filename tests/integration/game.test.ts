@@ -544,4 +544,39 @@ describe("Growsphere Integration Tests (Postgres)", () => {
       expect(evaluateTicketPrizes(p.grid, calledSet)).toContain(p.code);
     }
   });
+
+  it("Pre-generates 400 unique tickets in ticket_pool and assigns 160 unique tickets concurrently", async () => {
+    const cookie = await getAdminCookie();
+    await adminPOST(
+      makeReq("/api/admin", {
+        method: "POST",
+        cookie,
+        body: { action: "setStage", stage: "C" },
+      })
+    );
+
+    const poolCountRes = await queryWithRetry<{ cnt: string }>(
+      `SELECT COUNT(DISTINCT signature)::text AS cnt FROM ticket_pool`
+    );
+    expect(Number(poolCountRes.rows[0].cnt)).toBe(400);
+
+    const players = await Promise.all(
+      Array.from({ length: 160 }, (_, i) => joinUser(`PoolUser_${i + 1}`))
+    );
+    const tickets = await Promise.all(
+      players.map((p) =>
+        ticketPOST(makeReq("/api/ticket", { method: "POST", token: p.token })).then(
+          (r) => r.json() as Promise<{ id: string; grid: TicketGrid }>
+        )
+      )
+    );
+
+    const uniqueTicketIds = new Set(tickets.map((t) => t.id));
+    expect(uniqueTicketIds.size).toBe(160);
+
+    const dbSigs = await queryWithRetry<{ cnt: string }>(
+      `SELECT COUNT(DISTINCT signature)::text AS cnt FROM tickets`
+    );
+    expect(Number(dbSigs.rows[0].cnt)).toBe(160);
+  });
 });

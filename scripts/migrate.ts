@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
 import { getPool } from "../lib/db";
+import { ensureTicketPool } from "../lib/game-db";
 import { SEED_WORDS } from "../lib/seed-words";
 
 // Load .env.local if present (Next.js convention)
@@ -41,13 +42,17 @@ export async function runMigrations(connectionString?: string): Promise<void> {
   console.log(`[migrate] seeded ${SEED_WORDS.length} tech_words`);
 
   // Ensure at least one open session exists if sessions table is empty
-  const existing = await pool.query(`SELECT id FROM sessions LIMIT 1`);
-  if (existing.rowCount === 0) {
-    await pool.query(
-      `INSERT INTO sessions (status, stage, version) VALUES ('open', 'lobby', 1)`
+  const existing = await pool.query<{ id: string }>(`SELECT id FROM sessions LIMIT 1`);
+  let sessionId = existing.rows[0]?.id;
+  if (!sessionId) {
+    const ins = await pool.query<{ id: string }>(
+      `INSERT INTO sessions (status, stage, version) VALUES ('open', 'lobby', 1) RETURNING id`
     );
+    sessionId = ins.rows[0].id;
     console.log(`[migrate] created initial open session`);
   }
+  await ensureTicketPool(sessionId, 400);
+  console.log(`[migrate] ensured 400-ticket pool for session ${sessionId}`);
 }
 
 async function main() {

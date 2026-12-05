@@ -4,6 +4,7 @@ import { isAdminRequest } from "@/lib/auth";
 import { DbClient, withTransaction } from "@/lib/db";
 import {
   callNextNumberInSession,
+  ensureTicketPool,
   getActiveSession,
   undoLastNumberInSession,
 } from "@/lib/game-db";
@@ -123,6 +124,7 @@ export async function POST(req: NextRequest) {
           `INSERT INTO game_events (session_id, type, payload) VALUES ($1, $2, $3)`,
           [ins.rows[0].id, "new_game", JSON.stringify({})]
         );
+        await ensureTicketPool(ins.rows[0].id, 400, client);
         return ins.rows[0].id;
       });
       console.log(JSON.stringify({ event: "admin_action", action: "newGame", sessionId: created }));
@@ -159,6 +161,9 @@ export async function POST(req: NextRequest) {
     const result = await withTransaction(async (client) => {
       switch (data.action) {
         case "setStage": {
+          if (data.stage === "C") {
+            await ensureTicketPool(session.id, 400, client);
+          }
           await client.query(
             `UPDATE sessions SET stage = $2, version = version + 1 WHERE id = $1`,
             [session.id, data.stage]

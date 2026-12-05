@@ -50,9 +50,10 @@ export function AudienceGame() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [clockOffsetMs, setClockOffsetMs] = useState<number>(0);
 
-  // Desktop gate
+  // Desktop & orientation gate
   const [isDesktop, setIsDesktop] = useState(false);
   const [allowDesktop, setAllowDesktop] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(true);
 
   // Join form
   const [nameInput, setNameInput] = useState("");
@@ -84,7 +85,11 @@ export function AudienceGame() {
   useEffect(() => {
     setBgColor(pickPaletteColor());
     const checkViewport = () => {
-      setIsDesktop(window.innerWidth >= 768);
+      setIsDesktop(
+        window.innerWidth >= 1024 ||
+          (window.innerWidth >= 768 && window.innerHeight >= 600)
+      );
+      setIsPortrait(window.innerHeight > window.innerWidth);
     };
     checkViewport();
     window.addEventListener("resize", checkViewport);
@@ -499,7 +504,11 @@ export function AudienceGame() {
       className="min-h-screen w-full flex flex-col items-center justify-between p-4 sm:p-6 transition-colors duration-500"
       style={{ backgroundColor: bgColor }}
     >
-      <div className="w-full max-w-md flex items-center justify-between pt-1">
+      <div
+        className={`w-full ${
+          stage === "C" ? "max-w-2xl" : "max-w-md"
+        } flex items-center justify-between pt-1`}
+      >
         <span className="text-xs font-bold text-white/90 truncate max-w-[110px]">
           {me?.name || "Player"}
         </span>
@@ -507,7 +516,11 @@ export function AudienceGame() {
         <ConnectionChip connected={connected} />
       </div>
 
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl my-auto space-y-5">
+      <div
+        className={`w-full ${
+          stage === "C" ? "max-w-2xl p-4 sm:p-6" : "max-w-md p-6"
+        } rounded-3xl bg-white shadow-2xl my-auto space-y-5`}
+      >
         {stage === "lobby" && (
           <div className="text-center space-y-4 py-4">
             <h1 className="text-2xl font-extrabold text-slate-900">
@@ -717,6 +730,12 @@ export function AudienceGame() {
               </button>
             </div>
 
+            {isPortrait && (
+              <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-900">
+                📱 Rotate your phone to landscape mode for a bigger ticket!
+              </div>
+            )}
+
             {me?.wonPrize && (
               <div className="rounded-2xl bg-emerald-600 p-4 text-white font-black text-lg shadow-lg animate-bounce">
                 🎉 You won {me.wonPrize.label}!
@@ -758,6 +777,8 @@ export function AudienceGame() {
               <HousieTicket
                 grid={me.ticket.grid}
                 calledNumbers={state.housie.calledNumbers}
+                interactive
+                ticketId={me.ticket.id}
               />
             )}
 

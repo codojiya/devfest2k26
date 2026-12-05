@@ -28,7 +28,7 @@ export default function StageScreenPage() {
     const url =
       process.env.NEXT_PUBLIC_JOIN_URL || window.location.origin;
     setJoinUrl(url);
-    QRCode.toDataURL(url, { width: 200, margin: 1 })
+    QRCode.toDataURL(url, { width: 512, margin: 2 })
       .then(setQrUrl)
       .catch(() => {});
 
@@ -107,6 +107,16 @@ export default function StageScreenPage() {
             <p className="text-xl sm:text-2xl font-semibold text-slate-600">
               Scan the QR code to join on your phone!
             </p>
+            {qrUrl && (
+              <div className="flex justify-center pt-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrUrl}
+                  alt="Join QR Code"
+                  className="h-64 w-64 sm:h-72 sm:w-72 rounded-2xl border-2 border-slate-200 p-2 bg-white shadow-md"
+                />
+              </div>
+            )}
           </>
         )}
 
@@ -174,12 +184,12 @@ export default function StageScreenPage() {
       </div>
 
       <div className="w-full flex items-end justify-between">
-        <div className="text-sm font-bold text-white/90">{joinUrl}</div>
-        {qrUrl && (
-          <div className="rounded-2xl bg-white p-2.5 shadow-xl text-center">
+        <div className="text-base sm:text-lg font-bold text-white/95">{joinUrl}</div>
+        {qrUrl && stage !== "lobby" && (
+          <div className="rounded-2xl bg-white p-3 shadow-xl text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrUrl} alt="Join QR Code" className="h-28 w-28" />
-            <div className="text-[11px] font-extrabold text-slate-900 mt-1">
+            <img src={qrUrl} alt="Join QR Code" className="h-36 w-36 sm:h-44 sm:w-44" />
+            <div className="text-xs font-extrabold text-slate-900 mt-1">
               SCAN TO JOIN
             </div>
           </div>

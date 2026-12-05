@@ -3,17 +3,25 @@
 import { useState } from "react";
 
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
-  const [hasImage, setHasImage] = useState(true);
+  const [src, setSrc] = useState<"/logo.png" | "/logo.svg" | null>("/logo.png");
 
-  if (hasImage) {
+  if (src) {
     return (
       <div className="flex items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo.png"
+          src={src}
           alt="GROWSPHERE"
-          className={size === "lg" ? "h-14 w-auto object-contain" : "h-10 w-auto object-contain"}
-          onError={() => setHasImage(false)}
+          loading="eager"
+          decoding="async"
+          className={
+            size === "lg"
+              ? "h-16 sm:h-20 w-auto object-contain"
+              : "h-11 sm:h-12 w-auto object-contain"
+          }
+          onError={() => {
+            setSrc((prev) => (prev === "/logo.png" ? "/logo.svg" : null));
+          }}
         />
       </div>
     );

@@ -97,7 +97,7 @@ export function AdminDashboard() {
       process.env.NEXT_PUBLIC_JOIN_URL ||
       (typeof window !== "undefined" ? window.location.origin : "");
     if (!joinUrl) return;
-    QRCode.toDataURL(joinUrl, { width: 160, margin: 1 })
+    QRCode.toDataURL(joinUrl, { width: 512, margin: 2 })
       .then(setQrDataUrl)
       .catch(() => {});
   }, []);
@@ -602,7 +602,7 @@ export function AdminDashboard() {
               <img
                 src={qrDataUrl}
                 alt="Join QR"
-                className="h-16 w-16 rounded-lg border border-slate-200"
+                className="h-28 w-28 rounded-xl border border-slate-200"
               />
               <div className="text-xs text-slate-500">
                 Audience Join QR

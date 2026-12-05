@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
 import { ConnectionChip } from "./ConnectionChip";
 import { HousieTicket } from "./HousieTicket";
 import { Logo } from "./Logo";
@@ -54,6 +55,7 @@ export function AudienceGame() {
   const [isDesktop, setIsDesktop] = useState(false);
   const [allowDesktop, setAllowDesktop] = useState(false);
   const [isPortrait, setIsPortrait] = useState(true);
+  const [desktopQrUrl, setDesktopQrUrl] = useState<string | null>(null);
 
   // Join form
   const [nameInput, setNameInput] = useState("");
@@ -98,6 +100,12 @@ export function AudienceGame() {
     const savedName = window.localStorage.getItem(NAME_STORAGE_KEY);
     if (savedName) setNameInput(savedName);
     if (savedToken) setToken(savedToken);
+
+    const joinUrl =
+      process.env.NEXT_PUBLIC_JOIN_URL || window.location.origin;
+    QRCode.toDataURL(joinUrl, { width: 512, margin: 2 })
+      .then(setDesktopQrUrl)
+      .catch(() => {});
 
     const markInteracted = () => {
       userInteractedRef.current = true;
@@ -423,9 +431,19 @@ export function AudienceGame() {
             Please open on your phone
           </h1>
           <p className="text-slate-600 text-base">
-            This live game is designed for mobile phones. Visit this link on
-            your phone:
+            This live game is designed for mobile phones. Scan or visit this
+            link on your phone:
           </p>
+          {desktopQrUrl && (
+            <div className="flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={desktopQrUrl}
+                alt="Scan to join on your phone"
+                className="h-56 w-56 rounded-2xl border-2 border-slate-200 p-2 bg-white"
+              />
+            </div>
+          )}
           <div className="rounded-xl bg-slate-100 p-3 font-mono text-sm font-bold text-slate-800 break-all">
             {joinUrl}
           </div>
